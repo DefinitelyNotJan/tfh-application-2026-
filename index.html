@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Jan Lönnqvist · Brand Designer · Tools for Humanity</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --black: #000000;
+            --dark: #050508;
+            --white: #ffffff;
+            --silver: #c0c0c0;
+            --chrome: #e8e8e8;
+            --dim: rgba(255,255,255,0.5);
+            --world-teal: #00d4aa;
+            --world-blue: #3b82f6;
+            --iris-gold: #d4a574;
+            --iris-brown: #8b6914;
+        }
+
+        html, body {
+            overflow: hidden;
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--dark);
+            color: var(--white);
+            cursor: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* CANVAS LAYERS */
+        #orbCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+        #networkCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        /* IRIS SCAN OVERLAY */
+        .iris-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+        .iris-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 1px solid rgba(0,212,170,0.1);
+            border-radius: 50%;
+            animation: irisExpand 4s ease-out infinite;
+        }
+        .iris-ring:nth-child(1) { animation-delay: 0s; }
+        .iris-ring:nth-child(2) { animation-delay: 1s; }
+        .iris-ring:nth-child(3) { animation-delay: 2s; }
+        .iris-ring:nth-child(4) { animation-delay: 3s; }
+        @keyframes irisExpand {
+            0% { width: 100px; height: 100px; opacity: 0.8; border-color: rgba(0,212,170,0.4); }
+            100% { width: 1200px; height: 1200px; opacity: 0; border-color: rgba(0,212,170,0); }
+        }
+
+        /* SCAN LINE */
+        .scan-line {
+            position: fixed;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--world-teal), transparent);
+            z-index: 2;
+            opacity: 0.3;
+            animation: scanMove 4s linear infinite;
+        }
+        @keyframes scanMove {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        /* CURSOR */
+        .cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 1px solid var(--world-teal);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+            mix-blend-mode: difference;
+        }
+        .cursor::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 3px;
+            height: 3px;
+            background: var(--world-teal);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .cursor.hover {
+            width: 50px;
+            height: 50px;
+            background: rgba(0,212,170,0.1);
+        }
+
+        /* LOADER */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: var(--black);
+            z-index: 100000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #loader.done {
+            animation: loaderOut 1.2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+        }
+        @keyframes loaderOut {
+            0% { clip-path: circle(100% at 50% 50%); }
+            100% { clip-path: circle(0% at 50% 50%); }
+        }
+        .loader-orb {
+            width: 120px;
+            height: 120px;
+            border: 2px solid rgba(0,212,170,0.3);
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 40px;
+            animation: loaderOrbPulse 2s ease-in-out infinite;
+        }
+        @keyframes loaderOrbPulse {
+            0%, 100% { transform: scale(1); border-color: rgba(0,212,170,0.3); }
+            50% { transform: scale(1.05); border-color: rgba(0,212,170,0.6); }
+        }
+        .loader-orb::before {
+            content: '';
+            position: absolute;
+            inset: 15px;
+            border: 1px solid rgba(0,212,170,0.2);
+            border-radius: 50%;
+        }
+        .loader-orb::after {
+            content: '';
+            position: absolute;
+            inset: 30px;
+            background: radial-gradient(circle, var(--world-teal) 0%, transparent 70%);
+            border-radius: 50%;
+            opacity: 0.3;
+        }
+        .loader-iris {
+            position: absolute;
+            inset: 35px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 50% 50%, #1a1a1a 30%, transparent 31%),
+                conic-gradient(from 0deg, var(--iris-gold), var(--iris-brown), var(--iris-gold), var(--iris-brown), var(--iris-gold));
+            animation: irisRotate 3s linear infinite;
+        }
+        @keyframes irisRotate {
+            to { transform: rotate(360deg); }
+        }
+        .loader-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--world-teal);
+            letter-spacing: 0.3em;
+        }
+        .loader-bar {
+            width: 180px;
+            height: 1px;
+            background: rgba(255,255,255,0.1);
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        .loader-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--world-teal), var(--world-blue));
+            width: 0%;
+            animation: loadBar 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes loadBar { to { width: 100%; } }
+
+        /* NAV */
+        .nav-dots {
+            position: fixed;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .nav-dot {
+            width: 8px;
+            height: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.4s;
+            position: relative;
+        }
+        .nav-dot::before {
+            content: attr(data-label);
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 9px;
+            letter-spacing: 0.2em;
+            color: rgba(255,255,255,0.3);
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .nav-dot:hover::before { opacity: 1; }
+        .nav-dot.active {
+            border-color: var(--world-teal);
+            background: var(--world-teal);
+            box-shadow: 0 0 20px var(--world-teal);
+        }
+
+        /* SCENES */
+        #scenes {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+        }
+        .scene {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .scene.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ========== SCENE 1: HERO ========== */
+        .hero-content {
+            text-align: center;
+            z-index: 10;
+            max-width: 800px;
+            padding: 0 40px;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.3em;
+            color: var(--world-teal);
+            margin-bottom: 30px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .hero-badge .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--world-teal);
+            border-radius: 50%;
+            animation: dotPulse 2s ease-in-out infinite;
+        }
+        @keyframes dotPulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--world-teal); }
+            50% { opacity: 0.5; box-shadow: 0 0 5px var(--world-teal); }
+        }
+        .hero-title {
+            font-size: clamp(48px, 10vw, 120px);
+            font-weight: 800;
+            line-height: 0.95;
+            letter-spacing: -0.04em;
+            margin-bottom: 24px;
+        }
+        .hero-title .line {
+            display: block;
+            overflow: hidden;
+        }
+        .hero-title .line span {
+            display: inline-block;
+            transform: translateY(110%);
+        }
+        .hero-title .chrome {
+            background: linear-gradient(180deg, var(--chrome) 0%, var(--silver) 50%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-sub {
+            font-size: 16px;
+            font-weight: 300;
+            color: var(--dim);
+            max-width: 500px;
+            margin: 0 auto 40px;
+            line-height: 1.7;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .hero-metrics {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .hero-metric {
+            text-align: center;
+        }
+        .hero-metric-value {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(180deg, var(--white), var(--world-teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-metric-label {
+            font-size: 9px;
+            color: var(--dim);
+            letter-spacing: 0.25em;
+            margin-top: 4px;
+        }
+        .hero-scroll {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .hero-scroll span {
+            font-family: 'Space Mono', monospace;
+            font-size: 8px;
+            letter-spacing: 0.4em;
+            color: rgba(255,255,255,0.3);
+        }
+        .hero-scroll-orb {
+            width: 24px;
+            height: 24px;
+            border: 1px solid rgba(0,212,170,0.3);
+            border-radius: 50%;
+            position: relative;
+            animation: scrollOrbPulse 2s ease-in-out infinite;
+        }
+        .hero-scroll-orb::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: var(--world-teal);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        @keyframes scrollOrbPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.6; }
+        }
+
+        /* ========== SCENE 2: IDENTITY ========== */
+        .scene-identity {
+            background: radial-gradient(ellipse at 30% 50%, rgba(0,212,170,0.03), transparent 50%);
+        }
+        .identity-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 100px;
+            max-width: 1100px;
+            padding: 0 80px;
+        }
+        .identity-visual {
+            flex: 0 0 300px;
+            position: relative;
+        }
+        .identity-orb {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.1), transparent 60%);
+            border: 1px solid rgba(0,212,170,0.2);
+            position: relative;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .scene-identity.active .identity-orb {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .identity-orb::before {
+            content: '';
+            position: absolute;
+            inset: 20px;
+            border: 1px solid rgba(0,212,170,0.15);
+            border-radius: 50%;
+            animation: orbRotate 20s linear infinite;
+        }
+        .identity-orb::after {
+            content: '';
+            position: absolute;
+            inset: 40px;
+            border: 1px dashed rgba(0,212,170,0.1);
+            border-radius: 50%;
+            animation: orbRotate 15s linear infinite reverse;
+        }
+        @keyframes orbRotate { to { transform: rotate(360deg); } }
+        .identity-iris {
+            position: absolute;
+            inset: 60px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 50% 50%, #0a0a0a 25%, transparent 26%),
+                radial-gradient(circle at 50% 50%, rgba(0,212,170,0.1) 50%, transparent 51%),
+                conic-gradient(from 0deg, var(--iris-gold), var(--iris-brown), #5a4a2a, var(--iris-gold));
+            animation: irisShimmer 8s ease-in-out infinite;
+        }
+        @keyframes irisShimmer {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+        .identity-content {
+            flex: 1;
+        }
+        .identity-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.4em;
+            color: var(--world-teal);
+            margin-bottom: 20px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.6s 0.2s;
+        }
+        .scene-identity.active .identity-label { opacity: 1; transform: translateX(0); }
+        .identity-title {
+            font-size: clamp(36px, 5vw, 56px);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.6s 0.3s;
+        }
+        .scene-identity.active .identity-title { opacity: 1; transform: translateX(0); }
+        .identity-title .thin { font-weight: 300; color: var(--dim); }
+        .identity-text {
+            font-size: 15px;
+            color: var(--dim);
+            line-height: 1.8;
+            max-width: 450px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.6s 0.4s;
+        }
+        .scene-identity.active .identity-text { opacity: 1; transform: translateX(0); }
+        .identity-text strong {
+            color: var(--white);
+            font-weight: 500;
+        }
+
+        /* ========== SCENE 3: CAPABILITIES ========== */
+        .scene-capabilities {
+            background: radial-gradient(ellipse at 70% 50%, rgba(59,130,246,0.03), transparent 50%);
+        }
+        .capabilities-wrapper {
+            max-width: 1000px;
+            width: 100%;
+            padding: 0 80px;
+        }
+        .capabilities-header {
+            margin-bottom: 60px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s;
+        }
+        .scene-capabilities.active .capabilities-header { opacity: 1; transform: translateY(0); }
+        .capabilities-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.4em;
+            color: var(--world-teal);
+            margin-bottom: 16px;
+        }
+        .capabilities-title {
+            font-size: clamp(32px, 5vw, 48px);
+            font-weight: 800;
+        }
+        .capabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            background: rgba(255,255,255,0.05);
+        }
+        .capability-cell {
+            background: var(--dark);
+            padding: 40px 30px;
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .scene-capabilities.active .capability-cell { opacity: 1; transform: translateY(0); }
+        .scene-capabilities.active .capability-cell:nth-child(1) { transition-delay: 0.1s; }
+        .scene-capabilities.active .capability-cell:nth-child(2) { transition-delay: 0.15s; }
+        .scene-capabilities.active .capability-cell:nth-child(3) { transition-delay: 0.2s; }
+        .scene-capabilities.active .capability-cell:nth-child(4) { transition-delay: 0.25s; }
+        .scene-capabilities.active .capability-cell:nth-child(5) { transition-delay: 0.3s; }
+        .scene-capabilities.active .capability-cell:nth-child(6) { transition-delay: 0.35s; }
+        .capability-cell::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--world-teal), transparent);
+            transform: scaleX(0);
+            transition: transform 0.4s;
+        }
+        .capability-cell:hover::before { transform: scaleX(1); }
+        .capability-cell:hover {
+            background: rgba(0,212,170,0.03);
+        }
+        .capability-icon {
+            font-size: 28px;
+            margin-bottom: 16px;
+        }
+        .capability-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .capability-desc {
+            font-size: 12px;
+            color: var(--dim);
+            line-height: 1.6;
+        }
+
+        /* ========== SCENE 4: EXPERIENCE ========== */
+        .scene-experience {
+            background: var(--dark);
+        }
+        .experience-wrapper {
+            max-width: 900px;
+            width: 100%;
+            padding: 0 80px;
+        }
+        .experience-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-bottom: 50px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s;
+        }
+        .scene-experience.active .experience-header { opacity: 1; transform: translateY(0); }
+        .experience-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.4em;
+            color: var(--world-teal);
+            margin-bottom: 16px;
+        }
+        .experience-title {
+            font-size: clamp(32px, 5vw, 48px);
+            font-weight: 800;
+        }
+        .experience-stat {
+            text-align: right;
+        }
+        .experience-stat-value {
+            font-size: 48px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--chrome), var(--silver));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .experience-stat-label {
+            font-size: 10px;
+            color: var(--dim);
+            letter-spacing: 0.2em;
+        }
+        .experience-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        .experience-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 10px;
+            bottom: 10px;
+            width: 1px;
+            background: linear-gradient(to bottom, var(--world-teal), rgba(0,212,170,0.1));
+        }
+        .experience-item {
+            position: relative;
+            padding: 20px 0;
+            padding-left: 30px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .scene-experience.active .experience-item { opacity: 1; transform: translateX(0); }
+        .scene-experience.active .experience-item:nth-child(1) { transition-delay: 0.15s; }
+        .scene-experience.active .experience-item:nth-child(2) { transition-delay: 0.25s; }
+        .scene-experience.active .experience-item:nth-child(3) { transition-delay: 0.35s; }
+        .scene-experience.active .experience-item:nth-child(4) { transition-delay: 0.45s; }
+        .experience-item::before {
+            content: '';
+            position: absolute;
+            left: -34px;
+            top: 28px;
+            width: 8px;
+            height: 8px;
+            background: var(--world-teal);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--world-teal);
+        }
+        .experience-item .year {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--world-teal);
+            margin-bottom: 6px;
+        }
+        .experience-item .company {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .experience-item .role {
+            font-size: 13px;
+            color: var(--dim);
+        }
+
+        /* ========== SCENE 5: WHY WORLD ========== */
+        .scene-why {
+            background: radial-gradient(ellipse at 50% 50%, rgba(0,212,170,0.04), transparent 50%);
+        }
+        .why-wrapper {
+            max-width: 900px;
+            width: 100%;
+            padding: 0 80px;
+            text-align: center;
+        }
+        .why-header {
+            margin-bottom: 50px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s;
+        }
+        .scene-why.active .why-header { opacity: 1; transform: translateY(0); }
+        .why-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.4em;
+            color: var(--world-teal);
+            margin-bottom: 16px;
+        }
+        .why-title {
+            font-size: clamp(32px, 5vw, 48px);
+            font-weight: 800;
+        }
+        .why-statements {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            text-align: left;
+        }
+        .why-statement {
+            font-size: clamp(18px, 3vw, 26px);
+            font-weight: 500;
+            line-height: 1.4;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: default;
+        }
+        .scene-why.active .why-statement { opacity: 1; transform: translateY(0); }
+        .scene-why.active .why-statement:nth-child(1) { transition-delay: 0.1s; }
+        .scene-why.active .why-statement:nth-child(2) { transition-delay: 0.2s; }
+        .scene-why.active .why-statement:nth-child(3) { transition-delay: 0.3s; }
+        .why-statement:hover {
+            padding-left: 20px;
+            border-color: rgba(0,212,170,0.2);
+        }
+        .why-statement .accent {
+            color: var(--world-teal);
+        }
+
+        /* ========== SCENE 6: CTA ========== */
+        .scene-cta {
+            background: radial-gradient(ellipse at 50% 70%, rgba(0,212,170,0.06), transparent 50%);
+        }
+        .cta-wrapper {
+            text-align: center;
+            max-width: 700px;
+            padding: 0 40px;
+        }
+        .cta-orb {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 40px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.15), transparent 60%);
+            border: 1px solid rgba(0,212,170,0.3);
+            position: relative;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .scene-cta.active .cta-orb { opacity: 1; transform: scale(1); }
+        .cta-orb::before {
+            content: '';
+            position: absolute;
+            inset: 15px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--world-teal) 0%, transparent 70%);
+            opacity: 0.4;
+            animation: ctaOrbPulse 2s ease-in-out infinite;
+        }
+        @keyframes ctaOrbPulse {
+            0%, 100% { transform: scale(1); opacity: 0.4; }
+            50% { transform: scale(1.1); opacity: 0.6; }
+        }
+        .cta-title {
+            font-size: clamp(40px, 8vw, 80px);
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 20px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s 0.2s;
+        }
+        .scene-cta.active .cta-title { opacity: 1; transform: translateY(0); }
+        .cta-title .gradient {
+            background: linear-gradient(135deg, var(--world-teal), var(--world-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .cta-sub {
+            font-size: 15px;
+            color: var(--dim);
+            line-height: 1.7;
+            margin-bottom: 40px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s 0.3s;
+        }
+        .scene-cta.active .cta-sub { opacity: 1; transform: translateY(0); }
+        .cta-btn-wrapper {
+            position: relative;
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s 0.4s;
+        }
+        .scene-cta.active .cta-btn-wrapper { opacity: 1; transform: translateY(0); }
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 18px 44px;
+            background: transparent;
+            border: 1px solid var(--world-teal);
+            color: var(--white);
+            text-decoration: none;
+            border-radius: 50px;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        .cta-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--world-teal), var(--world-blue));
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        .cta-btn:hover::before { opacity: 1; }
+        .cta-btn:hover {
+            border-color: transparent;
+            box-shadow: 0 20px 50px rgba(0,212,170,0.25);
+        }
+        .cta-btn span { position: relative; z-index: 1; }
+        .cta-links {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 50px;
+            opacity: 0;
+            transition: all 0.6s 0.5s;
+        }
+        .scene-cta.active .cta-links { opacity: 1; }
+        .cta-links a {
+            font-size: 11px;
+            color: var(--dim);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .cta-links a:hover { color: var(--world-teal); }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .identity-wrapper { flex-direction: column; gap: 50px; text-align: center; }
+            .identity-visual { flex: none; }
+            .identity-content { text-align: center; }
+            .capabilities-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            body { cursor: auto; }
+            .cursor, .iris-overlay, .scan-line { display: none; }
+            .nav-dots { right: 16px; }
+            .hero-content { padding: 0 24px; }
+            .hero-metrics { flex-direction: column; gap: 20px; }
+            .identity-wrapper, .capabilities-wrapper, .experience-wrapper, .why-wrapper { padding: 0 24px; }
+            .capabilities-grid { grid-template-columns: 1fr; }
+            .experience-header { flex-direction: column; align-items: flex-start; gap: 20px; }
+            .experience-stat { text-align: left; }
+            .cta-wrapper { padding: 0 24px; }
+            .cta-links { flex-direction: column; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- CANVAS -->
+<canvas id="networkCanvas"></canvas>
+<canvas id="orbCanvas"></canvas>
+
+<!-- IRIS SCAN OVERLAY -->
+<div class="iris-overlay">
+    <div class="iris-ring"></div>
+    <div class="iris-ring"></div>
+    <div class="iris-ring"></div>
+    <div class="iris-ring"></div>
+</div>
+<div class="scan-line"></div>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+
+<!-- LOADER -->
+<div id="loader">
+    <div class="loader-orb">
+        <div class="loader-iris"></div>
+    </div>
+    <div class="loader-text">VERIFYING IDENTITY</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav-dots">
+    <div class="nav-dot active" data-scene="0" data-label="INTRO"></div>
+    <div class="nav-dot" data-scene="1" data-label="IDENTITY"></div>
+    <div class="nav-dot" data-scene="2" data-label="SKILLS"></div>
+    <div class="nav-dot" data-scene="3" data-label="EXPERIENCE"></div>
+    <div class="nav-dot" data-scene="4" data-label="WHY WORLD"></div>
+    <div class="nav-dot" data-scene="5" data-label="CONNECT"></div>
+</nav>
+
+<!-- SCENES -->
+<div id="scenes">
+    <!-- HERO -->
+    <section class="scene scene-hero active" data-scene="0">
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="dot"></span>
+                BRAND DESIGNER · SAN FRANCISCO
+            </div>
+            <h1 class="hero-title">
+                <span class="line"><span class="chrome">Designing</span></span>
+                <span class="line"><span>Identity</span></span>
+            </h1>
+            <p class="hero-sub">12+ years shaping how the world sees brands. Ready to define the visual language of human verification.</p>
+            <div class="hero-metrics">
+                <div class="hero-metric">
+                    <div class="hero-metric-value" data-count="12">0+</div>
+                    <div class="hero-metric-label">YEARS</div>
+                </div>
+                <div class="hero-metric">
+                    <div class="hero-metric-value" data-count="40">0+</div>
+                    <div class="hero-metric-label">MARKETS</div>
+                </div>
+                <div class="hero-metric">
+                    <div class="hero-metric-value" data-count="6">0+</div>
+                    <div class="hero-metric-label">GLOBAL BRANDS</div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-scroll" onclick="goToScene(1)">
+            <span>SCROLL</span>
+            <div class="hero-scroll-orb"></div>
+        </div>
+    </section>
+
+    <!-- IDENTITY -->
+    <section class="scene scene-identity" data-scene="1">
+        <div class="identity-wrapper">
+            <div class="identity-visual">
+                <div class="identity-orb">
+                    <div class="identity-iris"></div>
+                </div>
+            </div>
+            <div class="identity-content">
+                <div class="identity-label">VERIFIED IDENTITY</div>
+                <h2 class="identity-title">Jan Lönnqvist<br><span class="thin">Brand Designer</span></h2>
+                <p class="identity-text">
+                    Currently <strong>Group Graphic Designer at GLS Group</strong>, leading visual design across 12+ European markets. Previously shaped premium brand experiences at <strong>Rituals Cosmetics</strong> across 40+ countries. My work lives at the intersection of <strong>systems thinking</strong> and <strong>visual craft</strong> — exactly where World's identity needs to evolve.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CAPABILITIES -->
+    <section class="scene scene-capabilities" data-scene="2">
+        <div class="capabilities-wrapper">
+            <div class="capabilities-header">
+                <div class="capabilities-label">CAPABILITIES</div>
+                <h2 class="capabilities-title">Full-Stack Brand</h2>
+            </div>
+            <div class="capabilities-grid">
+                <div class="capability-cell">
+                    <div class="capability-icon">◎</div>
+                    <div class="capability-name">Brand Systems</div>
+                    <div class="capability-desc">Design systems that scale across touchpoints and markets</div>
+                </div>
+                <div class="capability-cell">
+                    <div class="capability-icon">▲</div>
+                    <div class="capability-name">Digital Design</div>
+                    <div class="capability-desc">Websites, apps, and digital experiences</div>
+                </div>
+                <div class="capability-cell">
+                    <div class="capability-icon">■</div>
+                    <div class="capability-name">Print & Packaging</div>
+                    <div class="capability-desc">Press-ready production and premium finishes</div>
+                </div>
+                <div class="capability-cell">
+                    <div class="capability-icon">●</div>
+                    <div class="capability-name">Environmental</div>
+                    <div class="capability-desc">Signage, retail, and spatial branding</div>
+                </div>
+                <div class="capability-cell">
+                    <div class="capability-icon">◇</div>
+                    <div class="capability-name">Motion Design</div>
+                    <div class="capability-desc">Animation and video production</div>
+                </div>
+                <div class="capability-cell">
+                    <div class="capability-icon">✦</div>
+                    <div class="capability-name">AI-Assisted</div>
+                    <div class="capability-desc">Leveraging generative tools for efficiency</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- EXPERIENCE -->
+    <section class="scene scene-experience" data-scene="3">
+        <div class="experience-wrapper">
+            <div class="experience-header">
+                <div>
+                    <div class="experience-label">EXPERIENCE</div>
+                    <h2 class="experience-title">Track Record</h2>
+                </div>
+                <div class="experience-stat">
+                    <div class="experience-stat-value">12+</div>
+                    <div class="experience-stat-label">YEARS</div>
+                </div>
+            </div>
+            <div class="experience-timeline">
+                <div class="experience-item">
+                    <div class="year">2024 — Present</div>
+                    <div class="company">GLS Group</div>
+                    <div class="role">Group Graphic Designer · 12+ European Markets</div>
+                </div>
+                <div class="experience-item">
+                    <div class="year">2022 — 2024</div>
+                    <div class="company">Rituals Cosmetics</div>
+                    <div class="role">Visual Specialist · 40+ Global Markets</div>
+                </div>
+                <div class="experience-item">
+                    <div class="year">2019 — 2020</div>
+                    <div class="company">IKEA</div>
+                    <div class="role">Graphic Artist · Global Retail</div>
+                </div>
+                <div class="experience-item">
+                    <div class="year">2019</div>
+                    <div class="company">Valve</div>
+                    <div class="role">Art Director · Marketing Agency</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WHY WORLD -->
+    <section class="scene scene-why" data-scene="4">
+        <div class="why-wrapper">
+            <div class="why-header">
+                <div class="why-label">MISSION FIT</div>
+                <h2 class="why-title">Why World</h2>
+            </div>
+            <div class="why-statements">
+                <div class="why-statement">
+                    Identity is the foundation of trust — <span class="accent">I've spent 12 years building it for brands</span>
+                </div>
+                <div class="why-statement">
+                    From Rituals luxury to IKEA scale — <span class="accent">I understand premium at global reach</span>
+                </div>
+                <div class="why-statement">
+                    This page is human-AI collaboration — <span class="accent">the future World is building</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="scene scene-cta" data-scene="5">
+        <div class="cta-wrapper">
+            <div class="cta-orb"></div>
+            <h2 class="cta-title">Let's Build <span class="gradient">Trust</span></h2>
+            <p class="cta-sub">Ready to shape how billions perceive identity verification. San Francisco-ready.</p>
+            <div class="cta-btn-wrapper">
+                <a href="mailto:jan.lonnqvist@windowslive.com" class="cta-btn">
+                    <span>Verify Identity →</span>
+                </a>
+            </div>
+            <div class="cta-links">
+                <a href="https://definitelynotjan.github.io/Portfolio/" target="_blank">Portfolio</a>
+                <a href="mailto:jan.lonnqvist@windowslive.com">jan.lonnqvist@windowslive.com</a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+// Protection
+(function(){
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+        if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+            e.preventDefault();
+        }
+    });
+})();
+
+// CANVAS SETUP
+const networkCanvas = document.getElementById('networkCanvas');
+const networkCtx = networkCanvas.getContext('2d');
+const orbCanvas = document.getElementById('orbCanvas');
+const orbCtx = orbCanvas.getContext('2d');
+
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+
+function resizeCanvases() {
+    networkCanvas.width = orbCanvas.width = window.innerWidth;
+    networkCanvas.height = orbCanvas.height = window.innerHeight;
+}
+resizeCanvases();
+window.addEventListener('resize', resizeCanvases);
+
+// GLOBAL NETWORK NODES
+const networkNodes = [];
+const numNodes = 60;
+
+for (let i = 0; i < numNodes; i++) {
+    networkNodes.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+        size: 1 + Math.random() * 2
+    });
+}
+
+function drawNetwork() {
+    networkCtx.clearRect(0, 0, networkCanvas.width, networkCanvas.height);
+
+    // Update and draw nodes
+    networkNodes.forEach(node => {
+        node.x += node.vx;
+        node.y += node.vy;
+
+        if (node.x < 0 || node.x > networkCanvas.width) node.vx *= -1;
+        if (node.y < 0 || node.y > networkCanvas.height) node.vy *= -1;
+
+        networkCtx.beginPath();
+        networkCtx.arc(node.x, node.y, node.size, 0, Math.PI * 2);
+        networkCtx.fillStyle = 'rgba(0, 212, 170, 0.3)';
+        networkCtx.fill();
+    });
+
+    // Draw connections
+    for (let i = 0; i < networkNodes.length; i++) {
+        for (let j = i + 1; j < networkNodes.length; j++) {
+            const dx = networkNodes[i].x - networkNodes[j].x;
+            const dy = networkNodes[i].y - networkNodes[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < 120) {
+                const alpha = (1 - dist / 120) * 0.15;
+                networkCtx.beginPath();
+                networkCtx.moveTo(networkNodes[i].x, networkNodes[i].y);
+                networkCtx.lineTo(networkNodes[j].x, networkNodes[j].y);
+                networkCtx.strokeStyle = `rgba(0, 212, 170, ${alpha})`;
+                networkCtx.lineWidth = 0.5;
+                networkCtx.stroke();
+            }
+        }
+
+        // Connect to mouse
+        const mx = networkNodes[i].x - mouseX;
+        const my = networkNodes[i].y - mouseY;
+        const mDist = Math.sqrt(mx * mx + my * my);
+        if (mDist < 150) {
+            const alpha = (1 - mDist / 150) * 0.3;
+            networkCtx.beginPath();
+            networkCtx.moveTo(networkNodes[i].x, networkNodes[i].y);
+            networkCtx.lineTo(mouseX, mouseY);
+            networkCtx.strokeStyle = `rgba(59, 130, 246, ${alpha})`;
+            networkCtx.lineWidth = 0.5;
+            networkCtx.stroke();
+        }
+    }
+}
+
+// 3D ORB
+const orbParticles = [];
+const numOrbParticles = 200;
+let orbRotation = 0;
+
+for (let i = 0; i < numOrbParticles; i++) {
+    const phi = Math.acos(-1 + (2 * i) / numOrbParticles);
+    const theta = Math.sqrt(numOrbParticles * Math.PI) * phi;
+
+    orbParticles.push({
+        phi,
+        theta,
+        radius: 120,
+        size: 1 + Math.random() * 1.5
+    });
+}
+
+function drawOrb() {
+    orbCtx.clearRect(0, 0, orbCanvas.width, orbCanvas.height);
+
+    const centerX = orbCanvas.width / 2;
+    const centerY = orbCanvas.height / 2;
+
+    orbRotation += 0.003;
+
+    orbParticles.forEach(p => {
+        const x = p.radius * Math.sin(p.phi) * Math.cos(p.theta + orbRotation);
+        const y = p.radius * Math.sin(p.phi) * Math.sin(p.theta + orbRotation);
+        const z = p.radius * Math.cos(p.phi);
+
+        // 3D to 2D projection
+        const scale = 300 / (300 + z);
+        const projX = centerX + x * scale;
+        const projY = centerY + y * scale * 0.8;
+
+        const alpha = (z + p.radius) / (p.radius * 2) * 0.6 + 0.2;
+        const size = p.size * scale;
+
+        orbCtx.beginPath();
+        orbCtx.arc(projX, projY, size, 0, Math.PI * 2);
+        orbCtx.fillStyle = `rgba(0, 212, 170, ${alpha})`;
+        orbCtx.fill();
+    });
+
+    // Inner glow
+    const glow = orbCtx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 150);
+    glow.addColorStop(0, 'rgba(0, 212, 170, 0.08)');
+    glow.addColorStop(0.5, 'rgba(59, 130, 246, 0.03)');
+    glow.addColorStop(1, 'transparent');
+    orbCtx.fillStyle = glow;
+    orbCtx.beginPath();
+    orbCtx.arc(centerX, centerY, 150, 0, Math.PI * 2);
+    orbCtx.fill();
+}
+
+function animate() {
+    drawNetwork();
+    drawOrb();
+    requestAnimationFrame(animate);
+}
+
+// CURSOR
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    cursor.style.left = e.clientX - 10 + 'px';
+    cursor.style.top = e.clientY - 10 + 'px';
+});
+
+document.querySelectorAll('a, button, .nav-dot, .hero-scroll, .capability-cell, .experience-item, .why-statement').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+    el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+});
+
+// SCENE NAVIGATION
+let currentScene = 0;
+const scenes = document.querySelectorAll('.scene');
+const navDots = document.querySelectorAll('.nav-dot');
+let isTransitioning = false;
+
+function goToScene(index) {
+    if (isTransitioning || index === currentScene || index < 0 || index >= scenes.length) return;
+    isTransitioning = true;
+
+    scenes[currentScene].classList.remove('active');
+    navDots[currentScene].classList.remove('active');
+    currentScene = index;
+    scenes[currentScene].classList.add('active');
+    navDots[currentScene].classList.add('active');
+
+    setTimeout(() => { isTransitioning = false; }, 800);
+}
+
+navDots.forEach(dot => {
+    dot.addEventListener('click', () => goToScene(parseInt(dot.dataset.scene)));
+});
+
+let scrollAccum = 0;
+document.addEventListener('wheel', e => {
+    scrollAccum += e.deltaY;
+    if (Math.abs(scrollAccum) > 50) {
+        goToScene(scrollAccum > 0 ? currentScene + 1 : currentScene - 1);
+        scrollAccum = 0;
+    }
+}, { passive: true });
+
+let touchStartY = 0;
+document.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', e => {
+    const diff = touchStartY - e.changedTouches[0].clientY;
+    if (Math.abs(diff) > 50) goToScene(diff > 0 ? currentScene + 1 : currentScene - 1);
+}, { passive: true });
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') goToScene(currentScene + 1);
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') goToScene(currentScene - 1);
+});
+
+// HERO ANIMATIONS
+function animateHero() {
+    const badge = document.querySelector('.hero-badge');
+    const lines = document.querySelectorAll('.hero-title .line span');
+    const sub = document.querySelector('.hero-sub');
+    const metrics = document.querySelector('.hero-metrics');
+    const scroll = document.querySelector('.hero-scroll');
+
+    setTimeout(() => { badge.style.opacity = 1; badge.style.transform = 'translateY(0)'; badge.style.transition = 'all 0.7s'; }, 150);
+    lines.forEach((line, i) => {
+        setTimeout(() => { line.style.transform = 'translateY(0)'; line.style.transition = 'all 0.9s cubic-bezier(0.16, 1, 0.3, 1)'; }, 300 + i * 120);
+    });
+    setTimeout(() => { sub.style.opacity = 1; sub.style.transform = 'translateY(0)'; sub.style.transition = 'all 0.7s'; }, 600);
+    setTimeout(() => { metrics.style.opacity = 1; metrics.style.transform = 'translateY(0)'; metrics.style.transition = 'all 0.7s'; animateCounters(); }, 800);
+    setTimeout(() => { scroll.style.opacity = 1; scroll.style.transition = 'opacity 0.7s'; }, 1000);
+}
+
+function animateCounters() {
+    document.querySelectorAll('.hero-metric-value').forEach(el => {
+        const target = parseInt(el.dataset.count);
+        const duration = 1200;
+        const start = performance.now();
+        function tick(now) {
+            const t = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = Math.round(eased * target) + '+';
+            if (t < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    });
+}
+
+// INIT
+setTimeout(() => {
+    document.getElementById('loader').classList.add('done');
+    requestAnimationFrame(animate);
+    setTimeout(animateHero, 300);
+}, 2800);
+</script>
+
+</body>
+</html>
